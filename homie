@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop & Spree — 3-Week Simulation</title>
+<style>
+  :root {
+    --green: #00ff88; --green-dim: #00c466; --green-dark: #003d22;
+    --green-glow: rgba(0,255,136,0.15); --green-border: rgba(0,255,136,0.25);
+    --surface: #080f0b; --card: #0a1410; --card-border: #0e2018;
+    --text: #c8ffe0; --text-dim: #4a7a5e; --text-muted: #2a4a38;
+    --red: #ff4d6a; --red-dim: rgba(255,77,106,0.12); --red-border: rgba(255,77,106,0.3);
+    --amber: #ffb347; --amber-dim: rgba(255,179,71,0.12);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    background-image: radial-gradient(ellipse at top left, rgba(0,255,136,0.04) 0%, transparent 55%);
+    color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding: 20px; min-height: 100vh;
+  }
+  h1 { font-size: 1.3rem; font-weight: 800; color: var(--green); text-shadow: 0 0 24px rgba(0,255,136,0.4); margin-bottom: 3px; }
+  .subtitle { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 16px; line-height: 1.6; }
+  .subtitle strong { color: var(--green-dim); }
+  .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 16px; margin-bottom: 10px; }
+  .pool-card { background: linear-gradient(135deg,rgba(0,255,136,0.06),rgba(0,80,40,0.04)); border-color: rgba(0,255,136,0.3); }
+  .lbl { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .big { font-size: 20px; font-weight: 700; color: var(--green); }
+  .sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  input[type=range] { width: 100%; accent-color: var(--green); margin: 5px 0 2px; cursor: pointer; }
+  .val-display { font-size: 12px; color: var(--text-dim); }
+  .val-display strong { color: var(--green); }
+  .btn-run {
+    width: 100%; padding: 13px; border-radius: 8px;
+    background: linear-gradient(135deg, #003d22, #005a33);
+    border: 1px solid var(--green-border); color: var(--green);
+    font-size: 0.95rem; font-weight: 700; letter-spacing: 0.05em;
+    cursor: pointer; transition: all 0.2s; text-transform: uppercase;
+    text-shadow: 0 0 12px rgba(0,255,136,0.4);
+    margin-bottom: 10px;
+  }
+  .btn-run:hover { background: linear-gradient(135deg,#005a33,#007a44); box-shadow: 0 0 20px rgba(0,255,136,0.15); }
+  .week-header {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 0.9rem; font-weight: 700; color: var(--green);
+    margin-bottom: 8px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .week-badge { background: var(--green-dark); color: var(--green); border: 1px solid var(--green-border); border-radius: 6px; padding: 2px 10px; font-size: 11px; }
+  .sim-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--card-border); font-size: 12px; color: var(--text-dim); }
+  .sim-row:last-child { border: none; }
+  .sim-row strong { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .tg { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid var(--green-border); }
+  .tr { background: var(--red-dim); color: var(--red); border: 1px solid var(--red-border); }
+  .ta { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(255,179,71,0.3); }
+  .bar-track { height: 8px; background: #040a06; border: 1px solid var(--card-border); border-radius: 999px; overflow: hidden; margin: 6px 0 3px; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s; }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+  .scenario-title { font-weight: 700; font-size: 0.85rem; color: var(--green); margin-bottom: 3px; }
+  .scenario-sub { font-size: 11px; color: var(--text-dim); margin-bottom: 10px; }
+  .pool-trail { display: flex; gap: 4px; align-items: flex-end; height: 50px; margin: 8px 0; }
+  .pool-bar-mini { flex: 1; background: var(--green); border-radius: 3px 3px 0 0; transition: height 0.4s; min-height: 2px; opacity: 0.85; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 6px; }
+  .summary-stat { background: #050c07; border: 1px solid var(--card-border); border-radius: 6px; padding: 8px 10px; text-align: center; }
+  .summary-stat .sv { font-size: 16px; font-weight: 700; color: var(--green); }
+  .summary-stat .sl { font-size: 10px; color: var(--text-dim); margin-top: 2px; }
+  .scen-select { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .scen-pill { padding: 6px 12px; border-radius: 20px; border: 1px solid var(--card-border); background: #050c07; color: var(--text-dim); cursor: pointer; font-size: 11px; transition: all 0.15s; }
+  .scen-pill.active { border-color: var(--green-border); color: var(--green); background: rgba(0,255,136,0.05); }
+</style>
+</head>
+<body>
+
+<h1>◈ Shop & Spree — 3-Week Pool Simulation</h1>
+<div class="subtitle">
+  Max base price <strong>20 OP</strong> · Oracle pricing (0.5%–2% per vote) · 100 OP ceiling · 500 users<br>
+  0.25 OP listing fee · 0.1% sale fee · 80% buyback of oracle price · 3 listings/seller/week · 5–100 editions
+</div>
+
+<!-- Controls -->
+<div class="card pool-card">
+  <div class="grid2">
+    <div>
+      <div class="lbl">Pool Size (OP)</div>
+      <input type="range" id="pool" min="5000" max="25000" step="500" value="15000" oninput="updateLabel('pool','pool-v',true)">
+      <div class="val-display"><strong id="pool-v">15,000</strong> OP</div>
+    </div>
+    <div>
+      <div class="lbl">Editions Per Listing (5–100)</div>
+      <input type="range" id="editions" min="5" max="100" step="5" value="25" oninput="updateLabel('editions','editions-v',false)">
+      <div class="val-display"><strong id="editions-v">25</strong> editions per listing</div>
+    </div>
+    <div>
+      <div class="lbl">% Voter Participation</div>
+      <input type="range" id="vote-part" min="0" max="100" step="5" value="50" oninput="updateLabel('vote-part','vote-part-v',false)">
+      <div class="val-display"><strong id="vote-part-v">50</strong>% of users cast 3 votes/week</div>
+    </div>
+    <div>
+      <div class="lbl">OP Price (USD)</div>
+      <input type="range" id="op-usd" min="0.5" max="15" step="0.1" value="2" oninput="updateLabel('op-usd','op-usd-v',false,'$','',2)">
+      <div class="val-display">$<strong id="op-usd-v">2.00</strong> per OP</div>
+    </div>
+  </div>
+</div>
+
+<!-- Scenario selector -->
+<div class="scen-select" id="scen-select">
+  <button class="scen-pill active" onclick="selectScen(this,'bear')">🐻 Bear</button>
+  <button class="scen-pill" onclick="selectScen(this,'base')">📊 Base</button>
+  <button class="scen-pill" onclick="selectScen(this,'bull')">🚀 Bull</button>
+  <button class="scen-pill" onclick="selectScen(this,'moon')">🌕 Moon</button>
+  <button class="scen-pill" onclick="selectScen(this,'all')">⚡ All 4</button>
+</div>
+
+<button class="btn-run" onclick="runAll()">▶ RUN 3-WEEK SIMULATION</button>
+
+<div id="results"></div>
+
+<script>
+const USERS=500, BUYBACK=0.80, LISTING_FEE=0.25, SALE_FEE=0.001, CEILING=100, MULT=1.0125, MAX_BASE=20;
+
+const SCENARIOS = {
+  bear: { name:'🐻 Bear',   desc:'Low activity, cautious buyers',   buyers:0.15, perBuyer:1, sellers:30,  baseVotes:5,  voteGrowth:3  },
+  base: { name:'📊 Base',   desc:'Moderate healthy market',         buyers:0.35, perBuyer:2, sellers:80,  baseVotes:20, voteGrowth:8  },
+  bull: { name:'🚀 Bull',   desc:'High demand, active community',   buyers:0.65, perBuyer:4, sellers:180, baseVotes:60, voteGrowth:25 },
+  moon: { name:'🌕 Moon',   desc:'Peak hype, maximum participation',buyers:0.85, perBuyer:7, sellers:350, baseVotes:120,voteGrowth:50 },
+};
+
+const fmt = (n,d=0) => Number(n.toFixed(d)).toLocaleString();
+let activeScen = 'bear';
+
+function updateLabel(id, labelId, comma=false, pre='', post='', dec=0) {
+  const v = +document.getElementById(id).value;
+  document.getElementById(labelId).textContent = comma ? fmt(v) : v.toFixed(dec);
+}
+
+function selectScen(el, key) {
+  document.querySelectorAll('.scen-pill').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  activeScen = key;
+}
+
+function oraclePrice(base, votes) {
+  return Math.min(CEILING, base * Math.pow(MULT, votes));
+}
+
+function simWeek(scen, week, poolRemaining, editions, votePart) {
+  const votes = Math.min(500, scen.baseVotes + scen.voteGrowth * (week - 1));
+  const oracle = oraclePrice(MAX_BASE, votes);
+  const mult   = oracle / MAX_BASE;
+  const votingUsers = Math.round(USERS * votePart / 100);
+  const weeklyVotes = votingUsers * 3;
+
+  const totalListings = scen.sellers * 3;
+  const totalEditions = totalListings * editions;
+  const listFees      = totalListings * LISTING_FEE;
+  const buyingUsers   = Math.round(USERS * scen.buyers);
+  const demand        = buyingUsers * scen.perBuyer;
+  const sold          = Math.min(demand, totalEditions);
+  const gross         = sold * oracle;
+  const buyback       = sold * oracle * BUYBACK;
+  const saleFees      = buyback * SALE_FEE;
+  const poolIn        = listFees + saleFees;
+  const poolEnd       = poolRemaining + poolIn - buyback;
+  const healthy       = poolEnd >= 0;
+
+  return { week, votes, oracle, mult, votingUsers, weeklyVotes, sold, totalEditions, demand,
+           gross, buyback, listFees, saleFees, poolIn, poolEnd, healthy,
+           sellerNet: gross - saleFees };
+}
+
+function runScenario(key) {
+  const s       = SCENARIOS[key];
+  const pool    = +document.getElementById('pool').value;
+  const editions= +document.getElementById('editions').value;
+  const votePart= +document.getElementById('vote-part').value;
+  const opUsd   = +document.getElementById('op-usd').value;
+  const weeks   = [1,2,3];
+  let poolNow   = pool;
+  const results = [];
+  for (const w of weeks) {
+    const r = simWeek(s, w, poolNow, editions, votePart);
+    poolNow = Math.max(0, r.poolEnd);
+    results.push(r);
+  }
+  return { s, pool, opUsd, weeks: results };
+}
+
+function poolColor(pct) {
+  if (pct > 70) return 'var(--green)';
+  if (pct > 40) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function renderScenario(key) {
+  const { s, pool, opUsd, weeks } = runScenario(key);
+  const poolPcts = weeks.map(w => Math.max(0, w.poolEnd / pool * 100));
+  const finalPool = weeks[2].poolEnd;
+  const totalSold = weeks.reduce((a,w)=>a+w.sold,0);
+  const totalBuyback = weeks.reduce((a,w)=>a+w.buyback,0);
+  const totalFees = weeks.reduce((a,w)=>a+w.poolIn,0);
+  const drained = finalPool <= 0;
+
+  const miniBarHTML = weeks.map((w,i) => {
+    const pct = poolPcts[i];
+    const col = poolColor(pct);
+    return `<div class="pool-bar-mini" style="background:${col};height:${Math.max(4,pct*0.5)}px;" title="Week ${i+1}: ${fmt(pct,1)}% remaining"></div>`;
+  }).join('');
+
+  const weekRows = weeks.map(w => {
+    const poolPct = Math.max(0, w.poolEnd / pool * 100);
+    const barCol  = poolColor(poolPct);
+    const statusTag = w.healthy
+      ? `<span class="tag tg">Healthy</span>`
+      : `<span class="tag tr">Drained</span>`;
+    return `
+    <div style="margin-bottom:14px;">
+      <div class="week-header">
+        <span class="week-badge">Week ${w.week}</span>
+        <span style="font-size:0.75rem;color:var(--text-dim);">Oracle: <strong style="color:var(--green);">${fmt(w.oracle,2)} OP</strong> (${w.mult.toFixed(2)}×) · Votes: ${fmt(w.weeklyVotes)}/week</span>
+        <span style="margin-left:auto;">${statusTag}</span>
+      </div>
+      <div class="grid3" style="margin-bottom:8px;">
+        <div class="summary-stat"><div class="sv">${fmt(w.sold)}</div><div class="sl">NFTs sold</div></div>
+        <div class="summary-stat"><div class="sv">${fmt(w.buyback)} OP</div><div class="sl">Buyback cost</div></div>
+        <div class="summary-stat"><div class="sv" style="color:${w.poolEnd>=0?'var(--green)':'var(--red)'};">${w.poolEnd>=0?fmt(w.poolEnd,0)+' OP':'DRAINED'}</div><div class="sl">Pool remaining</div></div>
+      </div>
+      <div class="sim-row"><span>Supply (${s.sellers} sellers × 3 × ${document.getElementById('editions').value} ed)</span><span><strong>${fmt(w.totalEditions)}</strong></span></div>
+      <div class="sim-row"><span>Demand (${Math.round(USERS*s.buyers)} buyers × ${s.perBuyer} each)</span><span><strong>${fmt(w.demand)}</strong></span></div>
+      <div class="sim-row"><span>Actual sold (min supply/demand)</span><span><strong>${fmt(w.sold)}</strong></span></div>
+      <div class="sim-row"><span>Gross OP collected</span><span><strong>${fmt(w.gross,1)} OP ($${fmt(w.gross*opUsd,0)})</strong></span></div>
+      <div class="sim-row"><span>80% buyback obligation</span><span><strong>${fmt(w.buyback,1)} OP</strong></span></div>
+      <div class="sim-row"><span>Listing fees + sale fees in</span><span><strong>+${fmt(w.poolIn,2)} OP</strong></span></div>
+      <div class="sim-row"><span>Seller net payout (gross – 0.1%)</span><span><strong>${fmt(w.sellerNet,1)} OP ($${fmt(w.sellerNet*opUsd,0)})</strong></span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${poolPct}%;background:${barCol};"></div></div>
+      <div class="bar-labels"><span>Pool: ${fmt(poolPct,1)}%</span><span>${w.healthy?'✓ Solvent':'⚠ Deficit'}</span></div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="card" style="margin-bottom:12px;">
+    <div class="scenario-title">${s.name}</div>
+    <div class="scenario-sub">${s.desc} · Max base price: 20 OP</div>
+    <div class="grid4">
+      <div class="summary-stat"><div class="sv">${fmt(totalSold)}</div><div class="sl">Total sold</div></div>
+      <div class="summary-stat"><div class="sv">${fmt(totalBuyback,0)} OP</div><div class="sl">Total buybacks</div></div>
+      <div class="summary-stat"><div class="sv">+${fmt(totalFees,1)} OP</div><div class="sl">Fees earned</div></div>
+      <div class="summary-stat"><div class="sv" style="color:${finalPool>=0?'var(--green)':'var(--red)'};">${finalPool>=0?fmt(finalPool,0)+' OP':'DRAINED'}</div><div class="sl">Pool @ week 3</div></div>
+    </div>
+    <div style="margin:6px 0 4px;font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.08em;">Pool trajectory</div>
+    <div class="pool-trail">${miniBarHTML}</div>
+    <div class="bar-labels" style="margin-bottom:12px;"><span>Week 1</span><span>Week 2</span><span>Week 3</span></div>
+    ${weekRows}
+  </div>`;
+}
+
+function runAll() {
+  const keys = activeScen === 'all' ? ['bear','base','bull','moon'] : [activeScen];
+  document.getElementById('results').innerHTML = keys.map(renderScenario).join('');
+}
+
+// Run on load
+runAll();
+</script>
+</body>
+</html>
